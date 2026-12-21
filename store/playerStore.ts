@@ -12,6 +12,8 @@ interface PlayerState {
   volume: number;
   meta: TrackMeta | null;
   streamUrl: string | null;
+  /** true pour un fichier audio fini (podcast), false pour un flux en direct. */
+  isFile: boolean;
   currentTime: number;
   show: () => void;
   hide: () => void;
@@ -20,7 +22,7 @@ interface PlayerState {
   setVolume: (volume: number) => void;
   setMeta: (meta: TrackMeta) => void;
   setCurrentTime: (seconds: number) => void;
-  playStream: (url: string | null) => void;
+  playStream: (url: string | null, options?: { isFile?: boolean }) => void;
   stopStream: () => void;
 }
 
@@ -30,6 +32,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   volume: 1,
   meta: null,
   streamUrl: null,
+  isFile: false,
   currentTime: 0,
   show: () => set({ isVisible: true, isPlaying: true }),
   hide: () => set({ isVisible: false, isPlaying: false }),
@@ -40,6 +43,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setVolume: (volume) => set({ volume }),
   setMeta: (meta) => set({ meta }),
   setCurrentTime: (currentTime) => set({ currentTime }),
-  playStream: (url) => set({ streamUrl: url, isVisible: true, isPlaying: true, currentTime: 0 }),
-  stopStream: () => set({ isVisible: false, isPlaying: false, streamUrl: null, currentTime: 0 }),
+  playStream: (url, options) => set({ streamUrl: url, isFile: options?.isFile ?? false, isVisible: true, isPlaying: true, currentTime: 0 }),
+  stopStream: () => set({ isVisible: false, isPlaying: false, streamUrl: null, isFile: false, currentTime: 0 }),
 }));

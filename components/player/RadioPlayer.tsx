@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { usePlayerStore } from '@/store/playerStore';
-import { getAudio, buildStreamUrl, STREAM_ORIGIN, preWarm, cancelPreWarm } from '@/lib/audioManager';
+import { getAudio, setAudioSource, STREAM_ORIGIN, preWarm, cancelPreWarm } from '@/lib/audioManager';
 
 const STREAM_CONFIG_URL = process.env.NEXT_PUBLIC_STREAM_CONFIG_URL ?? '';
 const POLL_INTERVAL = 30_000;
@@ -27,6 +27,7 @@ export default function RadioPlayer() {
   const setMeta = usePlayerStore((s) => s.setMeta);
   const setCurrentTime = usePlayerStore((s) => s.setCurrentTime);
   const streamUrl = usePlayerStore((s) => s.streamUrl);
+  const isFile = usePlayerStore((s) => s.isFile);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const preconnectRef = useRef<HTMLLinkElement | null>(null);
@@ -96,7 +97,7 @@ export default function RadioPlayer() {
       preconnectRef.current = null;
       // Reuse pre-warmed buffer if available, otherwise open a fresh connection.
       // Cache-busting param bypasses mobile carrier proxies that buffer infinite streams.
-      audio.src = buildStreamUrl(streamUrl);
+      setAudioSource(audio, streamUrl, isFile);
       setIsLoading(true);
       audio.play().catch(() => { setIsLoading(false); setPlaying(false); });
     } else {
@@ -117,7 +118,7 @@ export default function RadioPlayer() {
         preconnectTimerRef.current = null;
       }, 30_000);
     }
-  }, [isPlaying, setPlaying, streamUrl]);
+  }, [isPlaying, setPlaying, streamUrl, isFile]);
 
   // Sync volume
   useEffect(() => {
@@ -127,6 +128,8 @@ export default function RadioPlayer() {
   // Poll metadata every 30s — does not touch audio
   useEffect(() => {
     async function fetchMeta() {
+      // Pendant un podcast, on garde son titre/cover au lieu de ceux du direct.
+      if (usePlayerStore.getState().isFile) return;
       try {
         const res = await fetch(`/api/radio-meta?country=${country}`);
         const xml = await res.text();

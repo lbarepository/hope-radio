@@ -31,7 +31,7 @@ export default function PodcastEmissionItem({ episode, animateurNoms, equipe }: 
       artist:   'HOPE RADIO - LE PODCAST',
       coverUrl: episode.imageUrl,
     });
-    usePlayerStore.getState().playStream(episode.audioUrl);
+    usePlayerStore.getState().playStream(episode.audioUrl, { isFile: true });
   };
 
   return (
