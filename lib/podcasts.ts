@@ -83,7 +83,8 @@ function toEpisode(node: PodcastNode): PodcastEpisode | null {
   // Un podcast sans audio n'est pas écoutable : on ne l'affiche pas.
   if (!node.podcastAudioUrl) return null;
 
-  const description = toPlainText(node.excerpt) || toPlainText(node.content);
+  // Le CPT podcast ne supporte pas l'extrait : la description vient du contenu.
+  const description = toPlainText(node.content);
 
   return {
     id:            String(node.databaseId),

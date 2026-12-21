@@ -3,7 +3,6 @@
 export interface PodcastNode {
   databaseId:                number;
   title:                     string | null;
-  excerpt:                   string | null;
   content:                   string | null;
   date:                      string | null;
   featuredImage:             { node: { sourceUrl: string | null } | null } | null;
@@ -28,7 +27,6 @@ export const GET_PODCASTS = `
       nodes {
         databaseId
         title
-        excerpt
         content
         date
         featuredImage { node { sourceUrl } }
