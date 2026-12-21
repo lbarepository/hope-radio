@@ -1,8 +1,8 @@
-import { fetchPodcastChannel }       from '@/lib/podcasts';
+import { fetchPodcasts }             from '@/lib/podcasts';
 import PodcastEpisodesSlider         from '@/components/podcasts/PodcastEpisodesSlider';
 
 export default async function PodcastsPage() {
-  const channel = await fetchPodcastChannel();
+  const episodes = await fetchPodcasts();
 
   return (
     <main className="min-h-screen py-16" style={{ background: '#310C52' }}>
@@ -11,12 +11,12 @@ export default async function PodcastsPage() {
           Podcasts
         </h1>
 
-        {channel && channel.episodes.length > 0 && (
+        {episodes && episodes.length > 0 && (
           <section>
             <h2 className="font-heading font-bold text-[32px] leading-[100%] text-white mb-12">
-              {channel.title}
+              Hope Radio - Le podcast
             </h2>
-            <PodcastEpisodesSlider episodes={channel.episodes} />
+            <PodcastEpisodesSlider episodes={episodes} />
           </section>
         )}
       </div>
