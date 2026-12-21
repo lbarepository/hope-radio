@@ -7,7 +7,24 @@ export const STREAM_ORIGIN = (() => {
 
 export function buildStreamUrl(url?: string | null): string {
   const base = url ?? STREAM_BASE_URL;
-  return `${base}?t=${Date.now()}`;
+  return `${base}${base.includes('?') ? '&' : '?'}t=${Date.now()}`;
+}
+
+/**
+ * Prépare l'élément audio pour la source à lire.
+ * - Flux en direct : mode CORS anonyme + paramètre anti-cache (proxys mobiles).
+ * - Fichier (podcast) : URL telle quelle et sans mode CORS, car les hébergeurs de
+ *   MP3 (Castos, médiathèque WP…) n'envoient pas toujours Access-Control-Allow-Origin,
+ *   ce qui ferait refuser la lecture par le navigateur.
+ */
+export function setAudioSource(audio: HTMLAudioElement, url: string | null, isFile: boolean): void {
+  if (isFile && url) {
+    audio.removeAttribute('crossorigin');
+    audio.src = url;
+    return;
+  }
+  audio.crossOrigin = 'anonymous';
+  audio.src = buildStreamUrl(url);
 }
 
 let _audio: HTMLAudioElement | null = null;
