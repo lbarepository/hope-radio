@@ -166,16 +166,27 @@ acf_add_local_field_group([
             'type'          => 'file',
             'return_format' => 'array',
             'mime_types'    => 'mp3, m4a, ogg, wav',
+            'instructions'  => 'Fichier hébergé dans la médiathèque. Ignoré si une URL audio distante est renseignée.',
+        ],
+        [
+            'key'          => 'field_podcast_url_audio',
+            'label'        => 'URL audio distante',
+            'name'         => 'url_audio',
+            'type'         => 'url',
+            'instructions' => 'Lien direct vers un fichier MP3 hébergé ailleurs (ex : https://exemple.com/episode.mp3). Prioritaire sur le fichier audio.',
+            'placeholder'  => 'https://',
         ],
         [
             'key'           => 'field_podcast_emission',
-            'label'         => 'Émission associée',
+            'label'         => 'Émission',
             'name'          => 'emission',
-            'type'          => 'relationship',
+            'type'          => 'post_object',
             'post_type'     => ['emission'],
-            'filters'       => ['search'],
+            'multiple'      => 0,
+            'allow_null'    => 1,
+            'ui'            => 1,
             'return_format' => 'object',
-            'max'           => 1,
+            'instructions'  => 'Émission à laquelle appartient ce podcast.',
         ],
         [
             'key'          => 'field_podcast_duree',
@@ -627,6 +638,59 @@ add_action('graphql_register_types', function () {
                     'nom'    => get_field('nom', $a->ID)    ?? '',
                 ];
             }, $items);
+        },
+    ]);
+});
+
+// Expose les champs d'un podcast via des resolvers explicites.
+// - podcastAudioUrl : URL distante si renseignée, sinon URL du fichier de la médiathèque.
+// - podcastEmission : l'émission unique à laquelle appartient le podcast.
+add_action('graphql_register_types', function () {
+    register_graphql_object_type('PodcastEmission', [
+        'description' => 'Émission parente d\'un podcast',
+        'fields'      => [
+            'slug'     => ['type' => 'String'],
+            'title'    => ['type' => 'String'],
+            'imageUrl' => ['type' => 'String'],
+        ],
+    ]);
+
+    register_graphql_field('Podcast', 'podcastAudioUrl', [
+        'type'        => 'String',
+        'description' => 'URL du MP3 : URL distante prioritaire, sinon fichier uploadé',
+        'resolve'     => function ($podcast) {
+            $remote = trim((string) get_field('url_audio', $podcast->databaseId));
+            if ($remote !== '') return $remote;
+            $file = get_field('fichier_audio', $podcast->databaseId);
+            if (is_array($file) && !empty($file['url'])) return $file['url'];
+            if (is_numeric($file)) return wp_get_attachment_url((int) $file) ?: null;
+            return null;
+        },
+    ]);
+
+    register_graphql_field('Podcast', 'podcastDuree', [
+        'type'    => 'String',
+        'resolve' => fn ($podcast) => get_field('duree', $podcast->databaseId) ?: null,
+    ]);
+
+    register_graphql_field('Podcast', 'podcastDateEnregistrement', [
+        'type'    => 'String',
+        'resolve' => fn ($podcast) => get_field('date_enregistrement', $podcast->databaseId) ?: null,
+    ]);
+
+    register_graphql_field('Podcast', 'podcastEmission', [
+        'type'    => 'PodcastEmission',
+        'resolve' => function ($podcast) {
+            $emission = get_field('emission', $podcast->databaseId);
+            // Ancien champ relationship → tableau ; nouveau post_object → objet.
+            if (is_array($emission)) $emission = reset($emission);
+            if (is_numeric($emission)) $emission = get_post((int) $emission);
+            if (!$emission instanceof WP_Post || $emission->post_status !== 'publish') return null;
+            return [
+                'slug'     => $emission->post_name,
+                'title'    => get_the_title($emission),
+                'imageUrl' => get_the_post_thumbnail_url($emission, 'large') ?: null,
+            ];
         },
     ]);
 });
