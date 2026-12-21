@@ -13,7 +13,7 @@ import { transformAnimateurs }                                from '@/app/data';
 import type { AnimateurCard }                                 from '@/app/data';
 import EmissionDetail                                         from '@/components/emissions/EmissionDetail';
 import { wpTags }                                             from '@/lib/revalidateTags';
-import { fetchPodcastChannel, getEpisodesForEmission }         from '@/lib/podcasts';
+import { fetchPodcasts, getEpisodesForEmission }               from '@/lib/podcasts';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -64,7 +64,7 @@ export default async function EmissionPage({ params }: Props) {
   const { slug } = await params;
   const { dateDebut, dateFin } = getTwoWeekRange();
 
-  const [emissionResult, grilleResult, podcastChannel, animateursResult] = await Promise.allSettled([
+  const [emissionResult, grilleResult, podcastsResult, animateursResult] = await Promise.allSettled([
     fetchGraphQL<GetEmissionBySlugData>(
       GET_EMISSION_BY_SLUG,
       { slug },
@@ -75,7 +75,7 @@ export default async function EmissionPage({ params }: Props) {
       { dateDebut, dateFin },
       { next: { revalidate: 60, tags: [wpTags.grille] } },
     ),
-    fetchPodcastChannel(),
+    fetchPodcasts(),
     fetchGraphQL<GetAnimateursData>(
       GET_ANIMATEURS,
       { first: 50 },
@@ -91,8 +91,8 @@ export default async function EmissionPage({ params }: Props) {
   const grilleData = grilleResult.status === 'fulfilled' ? grilleResult.value : null;
   const horaire    = computeHoraire(grilleData, slug);
 
-  const channel  = podcastChannel.status === 'fulfilled' ? podcastChannel.value : null;
-  const podcasts = getEpisodesForEmission(channel?.episodes ?? [], slug);
+  const allPodcasts = podcastsResult.status === 'fulfilled' ? podcastsResult.value : null;
+  const podcasts    = getEpisodesForEmission(allPodcasts ?? [], slug);
 
   const equipe: AnimateurCard[] =
     animateursResult.status === 'fulfilled' ? transformAnimateurs(animateursResult.value) : [];

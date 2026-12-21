@@ -6,7 +6,7 @@ const ARCHIVE_PATHS_BY_POST_TYPE: Record<string, string[]> = {
   emission:      ['/emissions', '/grille', '/'],
   post:          ['/actualites', '/'],
   agenda:        ['/agenda', '/'],
-  podcast:       ['/podcast', '/'],
+  podcast:       ['/podcasts', '/'],
   animateur:     ['/emissions', '/radio'],
   nav_menu_item: ['/'],
   page:          ['/'],
